@@ -1,0 +1,170 @@
+<div class="pagina-conteudo">
+  <header class="pagina-topo">
+    <h1>Comparar preços</h1>
+    <p>Monte a sua lista (ex.: calabresa, salsicha, picanha, maminha) e veja quanto custa em cada supermercado.</p>
+  </header>
+
+  <div class="empilhar">
+    <p-card>
+      <form class="adicionar" (submit)="$event.preventDefault(); adicionar()">
+        <div class="campo">
+          <label for="novo-produto">Adicionar produto</label>
+          <input
+            pInputText
+            id="novo-produto"
+            type="text"
+            list="sugestoes-produtos"
+            autocomplete="off"
+            placeholder="Digite e tecle Enter. Vários: calabresa, picanha"
+            [value]="digitado()"
+            (input)="digitado.set($any($event.target).value)"
+            class="w-full"
+          />
+          <datalist id="sugestoes-produtos">
+            @for (s of sugestoes(); track s) {
+              <option [value]="s"></option>
+            }
+          </datalist>
+        </div>
+        <p-button type="submit" label="Adicionar" icon="pi pi-plus" [disabled]="!digitado().trim()" />
+      </form>
+
+      @if (termos().length) {
+        <div class="chips" role="list" aria-label="Produtos na lista">
+          @for (t of termos(); track t) {
+            <p-chip role="listitem" [label]="t" [removable]="true" (onRemove)="remover(t)" styleClass="chip-produto" />
+          }
+          <p-button label="Limpar lista" icon="pi pi-trash" [text]="true" size="small" severity="secondary" (onClick)="limpar()" />
+        </div>
+      }
+
+      <div class="opcoes">
+        <div class="campo">
+          <span id="rotulo-base">Comparar por</span>
+          <p-selectbutton
+            [options]="opcoesBase"
+            [ngModel]="base()"
+            (ngModelChange)="base.set($event)"
+            [allowEmpty]="false"
+            ariaLabelledBy="rotulo-base"
+          />
+        </div>
+        <div class="marcar">
+          <p-checkbox inputId="so-validas" [binary]="true" [ngModel]="somenteVigentes()" (ngModelChange)="somenteVigentes.set($event)" />
+          <label for="so-validas">Ignorar ofertas vencidas</label>
+        </div>
+      </div>
+      <p class="dica">
+        Por kg/L compara embalagens de tamanhos diferentes de forma justa. Em cada supermercado entra a opção mais barata de cada produto.
+      </p>
+    </p-card>
+
+    @if (erro()) {
+      <p-message severity="error" icon="pi pi-exclamation-circle">Não consegui comparar agora. Confira se o backend está rodando.</p-message>
+    }
+
+    @if (!termos().length) {
+      <p-card><p class="estado-vazio">Adicione produtos acima para comparar.</p></p-card>
+    } @else if (resultado()) {
+      @let r = resultado()!;
+
+      @if (r.mesclados.length) {
+        <p-message severity="info" icon="pi pi-info-circle">
+          <span>{{ textoMesclados(r.mesclados) }}</span>
+          <p-button label="Tirar repetidos da lista" [text]="true" size="small" (onClick)="tirarRepetidos(r.mesclados)" />
+        </p-message>
+      }
+
+      @if (vencedor(); as v) {
+        <p-card styleClass="card-etiqueta vencedor" aria-live="polite">
+          <span class="vencedor-rotulo"><i class="pi pi-star-fill" aria-hidden="true"></i> Supermercado mais barato para a lista inteira</span>
+          <span class="vencedor-nome">{{ v.nome }}</span>
+          <span class="vencedor-total">
+            {{ v.total | currency: 'BRL' }}
+            <small>{{ sufixo() }}{{ r.termos.length > 1 ? ', somando os ' + r.termos.length + ' produtos' : '' }}</small>
+          </span>
+        </p-card>
+      } @else if (r.totalMisturando > 0) {
+        <p-card aria-live="polite">
+          <h2 class="titulo-card">Nenhum supermercado tem todos os {{ r.termos.length }} produtos</h2>
+          <p class="dica-topo">Onde cada produto sai mais barato:</p>
+          <ul class="melhores">
+            @for (m of r.melhorPorTermo; track m.termo) {
+              <li>
+                <span class="melhores-termo">{{ m.termo }}</span>
+                @if (m.supermercado) {
+                  <span><strong>{{ m.valor | currency: 'BRL' }}</strong> no {{ m.supermercado }} <span class="secundario">{{ m.produto }}</span></span>
+                } @else {
+                  <span class="faltando">não encontrado em nenhum supermercado</span>
+                }
+              </li>
+            }
+          </ul>
+        </p-card>
+      } @else {
+        <p-card><p class="estado-vazio">Nenhum dos produtos da lista foi encontrado nos supermercados cadastrados.</p></p-card>
+      }
+
+      <p-table
+        [value]="r.mercados"
+        dataKey="id"
+        [scrollable]="true"
+        [loading]="carregando()"
+        [paginator]="r.mercados.length > 10"
+        [rows]="10"
+        [tableStyle]="{ 'min-width': (14 + r.termos.length * 10) + 'rem' }"
+      >
+        <ng-template #header>
+          <tr>
+            <th pFrozenColumn class="col-mercado">Supermercado</th>
+            @for (t of r.termos; track t) {
+              <th class="num">{{ t }}</th>
+            }
+            <th class="num">Total</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-m>
+          <tr [class.linha-destaque]="m.id === r.maisBaratoId">
+            <td pFrozenColumn class="col-mercado">
+              <strong>{{ m.nome }}</strong>
+              @if (m.id === r.maisBaratoId) {
+                <span class="etiqueta-destaque"><i class="pi pi-star-fill" aria-hidden="true"></i> Mais barato</span>
+              }
+              <span class="secundario">{{ m.encontrados }} de {{ r.termos.length }} {{ r.termos.length === 1 ? 'produto' : 'produtos' }}</span>
+            </td>
+            @for (i of m.itens; track i.termo) {
+              <td class="num" [class.menor]="ehMenor(i.termo, i.valor)">
+                @if (i.oferta) {
+                  <strong class="valor">{{ i.valor | currency: 'BRL' }}</strong>
+                  <span class="secundario">{{ i.oferta.produto }}</span>
+                  <span class="secundario">
+                    @if (r.base === 'unidade' && i.oferta.unidadeBase) { por {{ i.oferta.unidadeBase }} · }
+                    {{ i.oferta.preco | currency: 'BRL' }} / {{ embalagem(i.oferta) }}
+                  </span>
+                  <span class="marcadores">
+                    @if (i.oferta.situacao === 'vencida') {
+                      <p-tag value="Vencida" icon="pi pi-times" severity="danger" />
+                    }
+                    @if (ehMenor(i.termo, i.valor)) {
+                      <p-tag value="Menor preço" icon="pi pi-arrow-down" severity="success" />
+                    }
+                  </span>
+                } @else {
+                  <span class="faltando">não encontrado</span>
+                }
+              </td>
+            }
+            <td class="num">
+              <strong class="total">{{ m.encontrados ? (m.total | currency: 'BRL') : '—' }}</strong>
+              @if (m.encontrados && !m.completo) {
+                <span class="secundario">faltam {{ r.termos.length - m.encontrados }}</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else if (carregando()) {
+      <p class="dica">Comparando…</p>
+    }
+  </div>
+</div>

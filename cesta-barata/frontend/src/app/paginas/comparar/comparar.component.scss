@@ -1,0 +1,146 @@
+.adicionar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+
+  .campo {
+    flex: 1 1 18rem;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+// Itens da lista como etiquetas amarelas.
+:host ::ng-deep .chip-produto {
+  background: var(--etiqueta);
+  color: var(--etiqueta-tinta);
+  font-weight: 600;
+
+  .p-chip-remove-icon {
+    color: var(--etiqueta-tinta);
+  }
+}
+
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem 2rem;
+  margin-top: 1.25rem;
+}
+
+.marcar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+
+  label {
+    cursor: pointer;
+  }
+}
+
+.dica-topo {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--p-text-muted-color);
+}
+
+:host ::ng-deep .vencedor .p-card-content {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.vencedor-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.vencedor-nome {
+  font-family: var(--titulo);
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.vencedor-total {
+  font-family: var(--titulo);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    font-family: var(--texto);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+}
+
+.melhores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(6rem, 10rem) 1fr;
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid var(--p-content-border-color);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.melhores-termo {
+  font-weight: 700;
+}
+
+.col-mercado {
+  min-width: 12rem;
+
+  .etiqueta-destaque {
+    margin-left: 0.4rem;
+  }
+}
+
+td.menor .valor {
+  color: var(--p-primary-color);
+}
+
+.total {
+  font-size: 1.05rem;
+}
+
+.marcadores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+:host ::ng-deep .p-message-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.faltando {
+  color: var(--p-text-muted-color);
+  font-style: italic;
+  font-size: 0.9rem;
+}

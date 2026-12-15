@@ -1,0 +1,168 @@
+<div class="pagina-conteudo">
+  <header class="pagina-topo">
+    <h1>Produtos</h1>
+    <p>Escolha um supermercado para ver todos os produtos dele, ou digite só o nome (ex.: calabresa) para ver esse produto em todos os supermercados.</p>
+  </header>
+
+  <div class="empilhar">
+    <p-card>
+      <div class="filtros">
+        <div class="campo campo-largo">
+          <label for="f-mercado">Supermercado</label>
+          <p-select
+            inputId="f-mercado"
+            [options]="opcoesMercado()"
+            [ngModel]="filtro().supermercadoId"
+            (ngModelChange)="mudar('supermercadoId', $event)"
+            [filter]="opcoesMercado().length > 8"
+            filterPlaceholder="Procurar supermercado"
+            styleClass="w-full"
+          />
+        </div>
+        <div class="campo">
+          <label for="f-ano">Ano</label>
+          <p-select inputId="f-ano" [options]="opcoesAno" [ngModel]="filtro().ano" (ngModelChange)="mudar('ano', $event)" styleClass="w-full" />
+        </div>
+        <div class="campo">
+          <label for="f-mes">Mês</label>
+          <p-select inputId="f-mes" [options]="opcoesMes" [ngModel]="filtro().mes" (ngModelChange)="mudar('mes', $event)" styleClass="w-full" />
+        </div>
+        <div class="campo">
+          <label for="f-dia">Dia</label>
+          <p-select inputId="f-dia" [options]="opcoesDia" [ngModel]="filtro().dia" (ngModelChange)="mudar('dia', $event)" styleClass="w-full" />
+        </div>
+        <div class="campo">
+          <label for="f-validade">Validade</label>
+          <p-select
+            inputId="f-validade"
+            [options]="opcoesValidade"
+            [ngModel]="filtro().validade"
+            (ngModelChange)="mudar('validade', $event)"
+            styleClass="w-full"
+          />
+        </div>
+      </div>
+      <p class="dica">Ano, mês e dia se referem à data em que a oferta foi registrada. Clique no título de uma coluna para ordenar.</p>
+    </p-card>
+
+    @if (erro()) {
+      <p-message severity="error" icon="pi pi-exclamation-circle">
+        Não consegui carregar os produtos. Confira se o backend está rodando.
+      </p-message>
+    }
+
+    <p-table
+      [value]="ofertas()"
+      [loading]="carregando()"
+      dataKey="id"
+      sortField="produto"
+      [sortOrder]="1"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 25, 50, 100]"
+      [first]="primeiro()"
+      (firstChange)="primeiro.set($event)"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} de {totalRecords}"
+      [tableStyle]="{ 'min-width': '52rem' }"
+      [scrollable]="true"
+      stripedRows
+    >
+      <ng-template #caption>
+        <div class="caption-tabela">
+          <p-iconfield>
+            <p-inputicon styleClass="pi pi-search" />
+            <input
+              pInputText
+              type="search"
+              placeholder="Nome do produto: calabresa, picanha…"
+              aria-label="Procurar pelo nome do produto"
+              [value]="filtro().busca"
+              (input)="mudar('busca', $any($event.target).value)"
+              class="busca"
+            />
+          </p-iconfield>
+          <div class="caption-direita">
+            <span class="contagem" aria-live="polite">
+              {{ ofertas().length }} {{ ofertas().length === 1 ? 'produto' : 'produtos' }} · {{ nomeDoMercado() }}
+            </span>
+            @if (temFiltro()) {
+              <p-button label="Limpar filtros" icon="pi pi-filter-slash" [outlined]="true" size="small" (onClick)="limpar()" />
+            }
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="produto">Produto <p-sortIcon field="produto" /></th>
+          @if (variosMercados()) {
+            <th pSortableColumn="supermercado.nome">Supermercado <p-sortIcon field="supermercado.nome" /></th>
+          }
+          <th>Embalagem</th>
+          <th pSortableColumn="preco" class="num">Preço <p-sortIcon field="preco" /></th>
+          <th pSortableColumn="precoPorUnidade" class="num">Por kg/L <p-sortIcon field="precoPorUnidade" /></th>
+          <th pSortableColumn="validadeAte">Validade <p-sortIcon field="validadeAte" /></th>
+          <th pSortableColumn="criadaEm">Registrada <p-sortIcon field="criadaEm" /></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-o>
+        <tr [class.linha-destaque]="o.id === maisBarataId()">
+          <td>
+            <strong>{{ o.produto }}</strong>
+            @if (o.marca) {
+              <span class="secundario">{{ o.marca }}</span>
+            }
+            @if (o.condicao) {
+              <span class="secundario">{{ o.condicao }}</span>
+            }
+            <div class="marcadores">
+              @if (o.id === maisBarataId()) {
+                <span class="etiqueta-destaque"><i class="pi pi-star-fill" aria-hidden="true"></i> Mais barata por kg/L</span>
+              }
+              @if (o.revisar) {
+                <p-tag value="Conferir leitura" icon="pi pi-exclamation-triangle" severity="warn" />
+              }
+            </div>
+          </td>
+          @if (variosMercados()) {
+            <td>{{ o.supermercado?.nome ?? '—' }}</td>
+          }
+          <td>{{ embalagem(o) }}</td>
+          <td class="num"><strong>{{ o.preco | currency: 'BRL' }}</strong></td>
+          <td class="num">
+            @if (o.precoPorUnidade !== null && o.unidadeBase) {
+              {{ o.precoPorUnidade | currency: 'BRL' }}<span class="secundario">por {{ o.unidadeBase }}</span>
+            } @else {
+              —
+            }
+          </td>
+          <td>
+            <p-tag
+              [value]="tag(o.situacao).texto"
+              [icon]="tag(o.situacao).icone"
+              [severity]="tag(o.situacao).severidade"
+            />
+            @if (o.validadeAte) {
+              <span class="secundario">até {{ o.validadeAte | date: 'dd/MM/yyyy' }}</span>
+            }
+          </td>
+          <td>{{ o.criadaEm | date: 'dd/MM/yyyy' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td [attr.colspan]="variosMercados() ? 7 : 6" class="estado-vazio">
+            @if (filtro().busca) {
+              Nenhum produto com "{{ filtro().busca }}" em {{ nomeDoMercado() }}.
+            } @else {
+              Nenhum produto encontrado com esses filtros.
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

@@ -1,0 +1,230 @@
+// Tokens do app e ajustes globais. Tabelas, cards, campos e botões vêm do PrimeNG (tema em app/tema.ts).
+
+:root {
+  --fundo: #f2f4ef;
+  --superficie: #ffffff;
+  --superficie-2: #f7f8f5;
+  --tinta: #17201b;
+  --suave: #5b675f;
+  --linha: #d3dbd2;
+  --folha: #2f6b3f;
+  --folha-tinta: #ffffff;
+  --folha-clara: #e3efe5;
+  --etiqueta: #ffd43b;
+  --etiqueta-tinta: #2b2100;
+  --erro: #b3261e;
+  --lateral: #17201b;
+  --lateral-tinta: #e6ece7;
+  --lateral-suave: #9aa89f;
+  --lateral-ativo: #2b3830;
+
+  --titulo: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --texto: 'Barlow', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #121814;
+    --superficie: #1a221d;
+    --superficie-2: #202a24;
+    --tinta: #e6ece7;
+    --suave: #9aa89f;
+    --linha: #2d3831;
+    --folha: #6fbf83;
+    --folha-tinta: #0d1a11;
+    --folha-clara: #1f3326;
+    --erro: #ff8a80;
+    --lateral: #0d120f;
+    --lateral-ativo: #1f2a23;
+    color-scheme: dark;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: var(--texto);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// O PrimeNG herda a fonte do app.
+.p-component,
+.p-inputtext,
+.p-button {
+  font-family: var(--texto);
+}
+
+.w-full {
+  width: 100%;
+}
+
+.p-tag {
+  white-space: nowrap;
+}
+
+// ---------- Página ----------
+
+.pagina-conteudo {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.pagina-topo {
+  margin-bottom: 1.5rem;
+
+  h1 {
+    font-family: var(--titulo);
+    font-weight: 700;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1;
+    margin: 0 0 0.4rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--suave);
+    max-width: 44rem;
+  }
+}
+
+.titulo-card {
+  font-family: var(--titulo);
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.cabecalho-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.empilhar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+
+  // Sem isto, uma tabela larga estica a página em vez de rolar dentro dela.
+  > * {
+    min-width: 0;
+  }
+}
+
+p-table {
+  display: block;
+  min-width: 0;
+}
+
+// ---------- Filtros ----------
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.campo {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+
+  > label,
+  > span {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+}
+
+.campo-largo {
+  grid-column: span 2;
+
+  @media (max-width: 30rem) {
+    grid-column: auto;
+  }
+}
+
+.dica {
+  margin: 0.75rem 0 0;
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+// ---------- Tabelas (PrimeNG) ----------
+
+.secundario {
+  display: block;
+  color: var(--p-text-muted-color, var(--suave));
+  font-size: 0.85rem;
+}
+
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// Linha destacada (mais barata / vencedor)
+.p-datatable .p-datatable-tbody > tr.linha-destaque > td {
+  background: var(--p-highlight-background);
+}
+
+.caption-tabela {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+// ---------- Etiqueta amarela de gôndola: o destaque do app ----------
+
+.etiqueta-destaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.1rem 0.55rem;
+  border-radius: 0.25rem 0.25rem 0.25rem 0.7rem;
+  background: var(--etiqueta);
+  color: var(--etiqueta-tinta);
+  white-space: nowrap;
+}
+
+.p-card.card-etiqueta {
+  background: var(--etiqueta);
+  color: var(--etiqueta-tinta);
+  border-radius: 0.5rem 0.5rem 0.5rem 1.5rem;
+
+  .p-card-subtitle {
+    color: inherit;
+    opacity: 0.8;
+  }
+}
+
+.estado-vazio {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--suave);
+}
+
+.mensagem-erro {
+  margin: 0 0 1rem;
+}

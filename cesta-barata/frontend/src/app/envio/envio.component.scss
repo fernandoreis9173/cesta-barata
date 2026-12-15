@@ -1,0 +1,499 @@
+// Fontes: adicione no index.html
+// <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+
+// As cores e fontes (--fundo, --folha etc.) vêm do styles.scss global.
+:host {
+  display: block;
+}
+
+.pagina {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.topo {
+  margin-bottom: 1.75rem;
+
+  h1 {
+    font-family: var(--titulo);
+    font-weight: 700;
+    font-size: clamp(2.25rem, 6vw, 3rem);
+    line-height: 1;
+    margin: 0 0 0.5rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--suave);
+    max-width: 34rem;
+  }
+}
+
+.painel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: 0.75rem;
+}
+
+.modos {
+  display: inline-flex;
+  justify-self: start;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  padding: 0.2rem;
+
+  button {
+    font: 600 0.95rem var(--texto);
+    padding: 0.4rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--suave);
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      background: var(--folha);
+      color: var(--folha-tinta);
+    }
+  }
+}
+
+.area-soltar {
+  display: grid;
+  gap: 0.25rem;
+  place-items: center;
+  text-align: center;
+  padding: 2.5rem 1rem;
+  border: 2px dashed var(--linha);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+
+  strong {
+    font-family: var(--titulo);
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--suave);
+    font-size: 0.95rem;
+  }
+
+  &:hover,
+  &.ativa {
+    border-color: var(--folha);
+    background: color-mix(in srgb, var(--folha) 6%, transparent);
+  }
+
+  &:focus-within {
+    outline: 3px solid var(--folha);
+    outline-offset: 2px;
+  }
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.miniaturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+  }
+
+  img {
+    display: block;
+    width: 4.5rem;
+    height: 6rem;
+    object-fit: cover;
+    border-radius: 0.4rem;
+    border: 1px solid var(--linha);
+  }
+
+  button {
+    position: absolute;
+    top: -0.4rem;
+    right: -0.4rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    border: 0;
+    background: var(--tinta);
+    color: var(--fundo);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+.campo {
+  display: grid;
+  gap: 0.35rem;
+
+  span {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  input,
+  select {
+    font: inherit;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--linha);
+    border-radius: 0.5rem;
+    background: var(--fundo);
+    color: var(--tinta);
+    max-width: 100%;
+
+    &:focus-visible {
+      outline: 3px solid var(--folha);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.dica,
+.aviso,
+.nota {
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+.erro {
+  margin: 0.75rem 0 0;
+  color: var(--erro);
+  font-size: 0.95rem;
+}
+
+.campo > label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.campo small {
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.botao-secundario {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  font: 600 0.95rem var(--texto);
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--folha);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--folha);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--folha) 8%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &:focus-within,
+  &:focus-visible {
+    outline: 3px solid var(--folha);
+    outline-offset: 2px;
+  }
+}
+
+.link-acao {
+  font: 600 0.9rem var(--texto);
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--suave);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.selecao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+// Lotes grandes não empurram o botão de enviar para longe.
+.miniaturas {
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 0.5rem 0.5rem 0 0 !important;
+}
+
+.linha-mercado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  select {
+    flex: 1 1 14rem;
+  }
+}
+
+.form-mercado {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--linha);
+  border-radius: 0.6rem;
+}
+
+.envios-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+
+  h2 {
+    margin: 0 !important;
+  }
+}
+
+.resumo {
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+
+.resumo-erro {
+  color: var(--erro);
+}
+
+.mercado-envio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.75rem;
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  select {
+    flex: 1 1 12rem;
+    max-width: 22rem;
+  }
+}
+
+.mercado-envio select,
+.novo-no-envio input {
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.5rem;
+  background: var(--fundo);
+  color: var(--tinta);
+
+  &:focus-visible {
+    outline: 3px solid var(--folha);
+    outline-offset: 1px;
+  }
+}
+
+.novo-no-envio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+
+  input {
+    flex: 1 1 12rem;
+  }
+}
+
+.servidor {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--erro);
+  border-radius: 0.5rem;
+}
+
+.enviar {
+  justify-self: start;
+  font: 600 1rem var(--texto);
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--folha);
+  color: var(--folha-tinta);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--tinta);
+    outline-offset: 2px;
+  }
+}
+
+.envios {
+  margin-top: 2.5rem;
+
+  h2 {
+    font-family: var(--titulo);
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 1rem;
+  }
+}
+
+.vazio {
+  color: var(--suave);
+}
+
+.envio {
+  padding: 1rem 0 1.5rem;
+  border-top: 1px solid var(--linha);
+}
+
+.envio-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  img {
+    width: 2.75rem;
+    height: 3.5rem;
+    object-fit: cover;
+    border-radius: 0.3rem;
+    flex-shrink: 0;
+  }
+}
+
+.envio-titulo {
+  flex: 1;
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.envio-nome {
+  font-weight: 600;
+}
+
+.envio-arquivo {
+  color: var(--suave);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--linha);
+  color: var(--suave);
+
+  &[data-status='CONCLUIDO'] {
+    border-color: var(--folha);
+    color: var(--folha);
+  }
+
+  &[data-status='REVISAO'] {
+    background: var(--etiqueta);
+    border-color: var(--etiqueta);
+    color: var(--etiqueta-tinta);
+  }
+
+  &[data-status='ERRO'] {
+    border-color: var(--erro);
+    color: var(--erro);
+  }
+}
+
+// O elemento marcante da tela: cada oferta vira uma etiqueta amarela de gôndola.
+.etiquetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etiqueta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.75rem 0.85rem 0.85rem;
+  background: var(--etiqueta);
+  color: var(--etiqueta-tinta);
+  border-radius: 0.25rem 0.25rem 0.25rem 1.1rem;
+
+  &.duvidosa {
+    background: transparent;
+    color: var(--tinta);
+    border: 2px dashed var(--etiqueta);
+  }
+}
+
+.produto {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.marca,
+.detalhe {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.preco {
+  font-family: var(--titulo);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.05;
+  margin: 0.3rem 0 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.conferir {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .area-soltar {
+    transition: none;
+  }
+}

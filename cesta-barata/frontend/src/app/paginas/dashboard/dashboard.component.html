@@ -1,0 +1,125 @@
+<div class="pagina-conteudo">
+  <header class="pagina-topo">
+    <h1>Dashboard</h1>
+    <p>Resumo das ofertas lidas e dos supermercados cadastrados.</p>
+  </header>
+
+  @if (erro()) {
+    <p-message severity="error" styleClass="mensagem-erro" icon="pi pi-exclamation-circle">
+      Não consegui carregar o resumo. Confira se o backend está rodando.
+    </p-message>
+  }
+
+  @if (dados(); as d) {
+    <section class="indicadores" aria-label="Indicadores">
+      <a routerLink="/produtos" class="indicador-link">
+        <p-card styleClass="indicador card-etiqueta">
+          <span class="indicador-rotulo">Ofertas registradas</span>
+          <span class="indicador-valor">{{ d.totais.ofertas }}</span>
+          <span class="indicador-nota">{{ d.totais.vigentes }} válidas · {{ d.totais.vencidas }} vencidas</span>
+        </p-card>
+      </a>
+      <p-card styleClass="indicador">
+        <span class="indicador-rotulo">Supermercados</span>
+        <span class="indicador-valor">{{ d.totais.supermercados }}</span>
+        <span class="indicador-nota">cadastrados</span>
+      </p-card>
+      <p-card styleClass="indicador">
+        <span class="indicador-rotulo">Para conferir</span>
+        <span class="indicador-valor">{{ d.totais.paraRevisar }}</span>
+        <span class="indicador-nota">{{ d.totais.semSupermercado }} sem supermercado</span>
+      </p-card>
+      <a routerLink="/enviar" class="indicador-link">
+        <p-card styleClass="indicador">
+          <span class="indicador-rotulo">Envios</span>
+          <span class="indicador-valor">{{ d.totais.envios }}</span>
+          <span class="indicador-nota">{{ d.totais.enviosComErro }} com erro</span>
+        </p-card>
+      </a>
+    </section>
+
+    <div class="grade">
+      <p-card>
+        <div class="cabecalho-card">
+          <h2 class="titulo-card">Por supermercado</h2>
+          <a routerLink="/comparar" class="link">Comparar preços <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <p-table
+          [value]="d.porMercado"
+          size="small"
+          sortField="nome"
+          [sortOrder]="1"
+          [paginator]="d.porMercado.length > 10"
+          [rows]="10"
+        >
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="nome">Supermercado <p-sortIcon field="nome" /></th>
+              <th pSortableColumn="ofertas" class="num">Ofertas <p-sortIcon field="ofertas" /></th>
+              <th pSortableColumn="vigentes" class="num">Válidas <p-sortIcon field="vigentes" /></th>
+              <th pSortableColumn="ultimaOferta">Última <p-sortIcon field="ultimaOferta" /></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-m>
+            <tr>
+              <td><a [routerLink]="['/produtos']" [queryParams]="{ supermercado: m.id }" class="link">{{ m.nome }}</a></td>
+              <td class="num">{{ m.ofertas }}</td>
+              <td class="num">{{ m.vigentes }}</td>
+              <td>{{ m.ultimaOferta ? (m.ultimaOferta | date: 'dd/MM/yyyy') : '—' }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="4" class="estado-vazio">Nenhum supermercado ainda. Eles são cadastrados ao enviar um encarte.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-card>
+
+      <p-card>
+        <div class="cabecalho-card">
+          <h2 class="titulo-card">Últimas ofertas</h2>
+          <a routerLink="/produtos" class="link">Ver todas <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <p-table [value]="d.ultimasOfertas" size="small">
+          <ng-template #header>
+            <tr>
+              <th>Produto</th>
+              <th class="num">Preço</th>
+              <th>Validade</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-o>
+            <tr>
+              <td>
+                {{ o.produto }}
+                <span class="secundario">{{ o.supermercado?.nome ?? 'Sem supermercado' }} · {{ embalagem(o) }}</span>
+              </td>
+              <td class="num"><strong>{{ o.preco | currency: 'BRL' }}</strong></td>
+              <td>
+                <p-tag
+                  [value]="tag(o.situacao).texto"
+                  [icon]="tag(o.situacao).icone"
+                  [severity]="tag(o.situacao).severidade"
+                />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="3" class="estado-vazio">
+                Nenhuma oferta lida ainda. <a routerLink="/enviar" class="link">Enviar um encarte</a>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-card>
+    </div>
+  } @else if (!erro()) {
+    <section class="indicadores" aria-label="Carregando">
+      @for (i of esqueleto; track i) {
+        <p-skeleton height="7.5rem" borderRadius="0.75rem" />
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,27 @@
+.busca {
+  width: min(24rem, 70vw);
+}
+
+.caption-direita {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.contagem {
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.marcadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+
+  &:empty {
+    display: none;
+  }
+}

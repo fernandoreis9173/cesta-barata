@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Origem {
+  WEB
+  TELEGRAM
+}
+
+enum StatusEnvio {
+  AGUARDANDO_MERCADO // veio do Telegram e falta escolher o supermercado
+  NA_FILA
+  PROCESSANDO
+  CONCLUIDO
+  REVISAO // leitura feita, mas algum item precisa ser conferido
+  ERRO
+}
+
+model Supermercado {
+  id       String   @id @default(cuid())
+  nome     String   @unique
+  apelidos String[] @default([]) // ex.: ["atacadao", "@atacadao.manaus"]
+  envios   Envio[]
+  ofertas  Oferta[]
+}
+
+model Envio {
+  id             String        @id @default(cuid())
+  origem         Origem
+  status         StatusEnvio
+  arquivo        String
+  hash           String
+  linkOriginal   String?
+  telegramChatId String?
+  erro           String?
+  supermercadoId String?
+  supermercado   Supermercado? @relation(fields: [supermercadoId], references: [id])
+  ofertas        Oferta[]
+  criadoEm       DateTime      @default(now())
+
+  @@index([hash])
+}
+
+model Oferta {
+  id              String        @id @default(cuid())
+  envioId         String
+  envio           Envio         @relation(fields: [envioId], references: [id], onDelete: Cascade)
+  supermercadoId  String?
+  supermercado    Supermercado? @relation(fields: [supermercadoId], references: [id])
+  produto         String
+  marca           String?
+  quantidade      Float?
+  unidade         String? // kg | g | L | ml | un
+  preco           Decimal       @db.Decimal(10, 2)
+  unidadeBase     String? // kg | L | un
+  precoPorUnidade Decimal?      @db.Decimal(10, 2)
+  condicao        String?
+  validadeAte     DateTime?
+  confianca       Float
+  revisar         Boolean       @default(false)
+  criadaEm        DateTime      @default(now())
+
+  @@index([supermercadoId, validadeAte])
+}

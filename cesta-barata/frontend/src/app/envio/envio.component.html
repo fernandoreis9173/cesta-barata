@@ -1,0 +1,207 @@
+<div class="pagina">
+  <header class="topo">
+    <h1>Enviar ofertas</h1>
+    <p>Prints de encartes, posts ou stories. Produtos, preços, validade e o nome do supermercado são lidos automaticamente.</p>
+  </header>
+
+  @if (servidorFora()) {
+    <p class="erro servidor" role="alert">
+      Não consegui falar com o servidor. Confira se o backend está rodando (npm run start:dev) e recarregue a página.
+    </p>
+  }
+
+  <section class="painel" aria-label="Novo envio">
+    <div class="modos" role="tablist" aria-label="Tipo de envio">
+      <button type="button" role="tab" [attr.aria-selected]="modo() === 'imagem'" (click)="modo.set('imagem')">Imagens</button>
+      <button type="button" role="tab" [attr.aria-selected]="modo() === 'link'" (click)="modo.set('link')">Link</button>
+    </div>
+
+    @if (modo() === 'imagem') {
+      <label
+        class="area-soltar"
+        [class.ativa]="arrastando()"
+        (dragover)="aoArrastar($event)"
+        (dragleave)="arrastando.set(false)"
+        (drop)="aoSoltar($event)"
+      >
+        <input class="oculto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple (change)="aoEscolher($event)" />
+        <strong>Arraste os prints para cá</strong>
+        <span>ou clique para escolher várias imagens de uma vez. Também dá para colar com Ctrl+V.</span>
+      </label>
+
+      <label class="botao-secundario">
+        <input class="oculto" type="file" webkitdirectory multiple (change)="aoEscolher($event)" />
+        Escolher uma pasta inteira
+      </label>
+
+      @if (aviso()) {
+        <p class="aviso">{{ aviso() }}</p>
+      }
+
+      @if (selecionados().length) {
+        <div class="selecao-cabecalho">
+          <span>{{ selecionados().length }} {{ selecionados().length === 1 ? 'imagem selecionada' : 'imagens selecionadas' }}</span>
+          <button type="button" class="link-acao" (click)="limparSelecao()">Limpar</button>
+        </div>
+        <ul class="miniaturas">
+          @for (s of selecionados(); track s.url; let i = $index) {
+            <li>
+              <img [src]="s.url" [alt]="s.arquivo.name" />
+              <button type="button" (click)="remover(i)" [attr.aria-label]="'Remover ' + s.arquivo.name">×</button>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <label class="campo">
+        <span>Link do encarte, post ou imagem</span>
+        <input type="url" inputmode="url" placeholder="https://" [value]="link()" (input)="link.set($any($event.target).value)" />
+      </label>
+      <p class="dica">Links do Instagram costumam exigir login. Se não funcionar, envie o print.</p>
+    }
+
+    <div class="campo">
+      <label for="mercado-envio">Supermercado</label>
+      <div class="linha-mercado">
+        <select id="mercado-envio" (change)="mercadoId.set($any($event.target).value)">
+          <option value="auto" [selected]="mercadoId() === 'auto'">Descobrir pela imagem</option>
+          @for (m of supermercados(); track m.id) {
+            <option [value]="m.id" [selected]="mercadoId() === m.id">{{ m.nome }}</option>
+          }
+        </select>
+        <button type="button" class="botao-secundario" [attr.aria-expanded]="formMercadoAberto()" (click)="formMercadoAberto.set(!formMercadoAberto())">
+          + Adicionar supermercado
+        </button>
+      </div>
+      <p class="dica">
+        Com "Descobrir pela imagem", o nome lido no encarte é procurado no cadastro. Se não existir, o supermercado é cadastrado sozinho.
+      </p>
+    </div>
+
+    @if (formMercadoAberto()) {
+      <form class="form-mercado" (submit)="$event.preventDefault(); criarMercado()">
+        <label class="campo">
+          <span>Nome</span>
+          <input type="text" placeholder="Baratão da Carne" [value]="nomeNovoMercado()" (input)="nomeNovoMercado.set($any($event.target).value)" />
+        </label>
+        <label class="campo">
+          <span>Apelidos <small>(opcional, separados por vírgula)</small></span>
+          <input type="text" placeholder="baratao, @baratao.dacarne" [value]="apelidosNovoMercado()" (input)="apelidosNovoMercado.set($any($event.target).value)" />
+        </label>
+        <button type="submit" class="botao-secundario" [disabled]="!nomeNovoMercado().trim() || salvandoNovoMercado()">
+          {{ salvandoNovoMercado() ? 'Salvando…' : 'Salvar supermercado' }}
+        </button>
+        @if (mensagemMercado(); as msg) {
+          <p [class]="msg.tipo === 'ok' ? 'nota' : 'erro'" role="status">{{ msg.texto }}</p>
+        }
+      </form>
+    }
+
+    <button class="enviar" type="button" [disabled]="!podeEnviar()" (click)="enviar()">
+      @if (modo() === 'imagem' && selecionados().length > 1) {
+        Enviar {{ selecionados().length }} imagens
+      } @else {
+        Enviar para leitura
+      }
+    </button>
+  </section>
+
+  <section class="envios" aria-live="polite">
+    <div class="envios-cabecalho">
+      <h2>Envios</h2>
+      @if (resumo().total) {
+        <p class="resumo">
+          {{ resumo().prontos }} de {{ resumo().total }} prontos
+          @if (resumo().andamento) { · {{ resumo().andamento }} em andamento }
+          @if (resumo().erros) { · <span class="resumo-erro">{{ resumo().erros }} com erro</span> }
+        </p>
+      }
+    </div>
+
+    @for (item of itens(); track item.chave) {
+      <article class="envio">
+        <div class="envio-cabecalho">
+          @if (item.preview) {
+            <img [src]="item.preview" alt="" />
+          }
+          <div class="envio-titulo">
+            <p class="envio-nome">{{ item.supermercado ?? 'Supermercado a identificar' }}</p>
+            <p class="envio-arquivo">{{ item.nome }}</p>
+          </div>
+          <span class="status" [attr.data-status]="item.status">{{ rotulo(item.status) }}</span>
+        </div>
+
+        @if (finalizado(item)) {
+          <div class="mercado-envio">
+            <label [for]="'mercado-' + item.chave">Produtos ligados ao supermercado</label>
+            <select
+              [id]="'mercado-' + item.chave"
+              [disabled]="item.salvandoMercado"
+              (change)="escolherMercadoDoEnvio(item, $any($event.target).value)"
+            >
+              @if (!item.supermercadoId) {
+                <option value="" selected disabled>Escolha o supermercado</option>
+              }
+              @for (m of supermercados(); track m.id) {
+                <option [value]="m.id" [selected]="m.id === item.supermercadoId">{{ m.nome }}</option>
+              }
+              <option [value]="novoMercadoValor">+ Cadastrar novo…</option>
+            </select>
+            @if (item.salvandoMercado) {
+              <span class="nota">Salvando…</span>
+            }
+          </div>
+
+          @if (item.cadastrandoMercado) {
+            <form class="novo-no-envio" (submit)="$event.preventDefault(); cadastrarMercadoDoEnvio(item, nomeNoEnvio.value)">
+              <input #nomeNoEnvio type="text" placeholder="Nome do supermercado" aria-label="Nome do novo supermercado" />
+              <button type="submit" class="botao-secundario" [disabled]="item.salvandoMercado">Cadastrar e ligar</button>
+              <button type="button" class="link-acao" (click)="cancelarCadastroNoEnvio(item)">Cancelar</button>
+            </form>
+          }
+          @if (item.erroMercado) {
+            <p class="erro">{{ item.erroMercado }}</p>
+          }
+        }
+
+        @if (item.duplicado) {
+          <p class="nota">Essa imagem já tinha sido enviada. Mostrando a leitura anterior.</p>
+        }
+        @if (item.erro) {
+          <p class="erro">{{ item.erro }}</p>
+        }
+        @if (item.status === 'REVISAO' && !item.ofertas?.length) {
+          <p class="nota">Nenhum preço legível encontrado. Tente um print mais nítido.</p>
+        }
+
+        @if (item.ofertas?.length) {
+          <ul class="etiquetas">
+            @for (o of item.ofertas; track o.id) {
+              <li class="etiqueta" [class.duvidosa]="o.revisar">
+                <span class="produto">{{ o.produto }}</span>
+                @if (o.marca) {
+                  <span class="marca">{{ o.marca }}</span>
+                }
+                <span class="preco">{{ o.preco | currency: 'BRL' }}</span>
+                @if (o.precoPorUnidade && o.unidadeBase && o.unidadeBase !== 'un') {
+                  <span class="detalhe">{{ o.precoPorUnidade | currency: 'BRL' }} por {{ o.unidadeBase }}</span>
+                }
+                @if (o.condicao) {
+                  <span class="detalhe">{{ o.condicao }}</span>
+                }
+                @if (o.validadeAte) {
+                  <span class="detalhe">Válido até {{ o.validadeAte | date: 'dd/MM' }}</span>
+                }
+                @if (o.revisar) {
+                  <span class="conferir">Conferir leitura</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    } @empty {
+      <p class="vazio">Envie um ou vários prints acima. As ofertas lidas aparecem aqui.</p>
+    }
+  </section>
+</div>
