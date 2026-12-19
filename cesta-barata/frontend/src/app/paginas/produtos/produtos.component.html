@@ -103,7 +103,7 @@
           <th pSortableColumn="preco" class="num">Preço <p-sortIcon field="preco" /></th>
           <th pSortableColumn="precoPorUnidade" class="num">Por kg/L <p-sortIcon field="precoPorUnidade" /></th>
           <th pSortableColumn="validadeAte">Validade <p-sortIcon field="validadeAte" /></th>
-          <th pSortableColumn="criadaEm">Registrada <p-sortIcon field="criadaEm" /></th>
+          <th pSortableColumn="publicadaEm">Publicada <p-sortIcon field="publicadaEm" /></th>
         </tr>
       </ng-template>
 
@@ -148,7 +148,7 @@
               <span class="secundario">até {{ o.validadeAte | date: 'dd/MM/yyyy' }}</span>
             }
           </td>
-          <td>{{ o.criadaEm | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ o.publicadaEm | date: 'dd/MM/yyyy' }}</td>
         </tr>
       </ng-template>
 

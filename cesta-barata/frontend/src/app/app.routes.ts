@@ -22,5 +22,10 @@ export const routes: Routes = [
     title: 'Comparar preços · Cesta Barata',
     loadComponent: () => import('./paginas/comparar/comparar.component').then((m) => m.CompararComponent),
   },
+  {
+    path: 'instagram',
+    title: 'Instagram · Cesta Barata',
+    loadComponent: () => import('./paginas/instagram/instagram.component').then((m) => m.InstagramComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

@@ -32,6 +32,8 @@ export interface OfertaVista {
   validadeAte: Date | null;
   situacao: Situacao;
   criadaEm: Date;
+  /** Última vez que a oferta (mesmo preço) foi publicada. */
+  publicadaEm: Date;
   revisar: boolean;
   supermercado: { id: string; nome: string } | null;
 }
@@ -46,7 +48,7 @@ export class ConsultaService {
   async dashboard() {
     const [mercados, ofertas, envios] = await Promise.all([
       this.prisma.supermercado.findMany({ orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
-      this.prisma.oferta.findMany({ include: COM_MERCADO, orderBy: { criadaEm: 'desc' } }),
+      this.prisma.oferta.findMany({ include: COM_MERCADO, orderBy: { publicadaEm: 'desc' } }),
       this.prisma.envio.groupBy({ by: ['status'], _count: { _all: true } }),
     ]);
     const vistas = ofertas.map(paraVista);
@@ -58,7 +60,7 @@ export class ConsultaService {
         nome: m.nome,
         ofertas: doMercado.length,
         vigentes: doMercado.filter((o) => o.situacao !== 'vencida').length,
-        ultimaOferta: doMercado[0]?.criadaEm ?? null,
+        ultimaOferta: doMercado[0]?.publicadaEm ?? null,
       };
     });
 
@@ -92,7 +94,7 @@ export class ConsultaService {
     return ofertas
       .map(paraVista)
       .filter((o) => casa(o))
-      .filter((o) => naData(o.criadaEm, filtro))
+      .filter((o) => naData(o.publicadaEm, filtro))
       .filter((o) => naValidade(o.situacao, filtro.validade));
   }
 
@@ -198,6 +200,7 @@ function paraVista(o: OfertaComMercado): OfertaVista {
     validadeAte: o.validadeAte,
     situacao: !o.validadeAte ? 'sem_validade' : o.validadeAte.getTime() < Date.now() ? 'vencida' : 'vigente',
     criadaEm: o.criadaEm,
+    publicadaEm: o.publicadaEm,
     revisar: o.revisar,
     supermercado: o.supermercado,
   };

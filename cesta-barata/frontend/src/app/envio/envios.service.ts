@@ -20,6 +20,8 @@ export interface Oferta {
   condicao: string | null;
   validadeAte: string | null;
   revisar: boolean;
+  /** Já existia com o mesmo preço: só a data de publicação foi atualizada. */
+  repetida?: boolean;
 }
 
 export interface Envio {
@@ -28,6 +30,7 @@ export interface Envio {
   erro: string | null;
   supermercado: Supermercado | null;
   ofertas: Oferta[];
+  ofertasRepetidas?: number;
 }
 
 export interface RespostaEnvio {

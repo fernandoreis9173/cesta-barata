@@ -1,0 +1,79 @@
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+:host ::ng-deep .indicador {
+  height: 100%;
+
+  .p-card-body {
+    padding: 1rem 1.15rem;
+  }
+
+  .p-card-content {
+    display: grid;
+    gap: 0.15rem;
+    justify-items: start;
+  }
+}
+
+.rotulo {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.valor {
+  font-family: var(--titulo);
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.valor-texto {
+  font-size: 1.6rem;
+}
+
+.nota {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.linha-perfil {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  input {
+    min-width: 12rem;
+    flex: 1;
+  }
+}
+
+.novo {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--linha);
+
+  h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+  }
+}
+
+.novo-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  input {
+    flex: 1 1 12rem;
+  }
+}
+
+code {
+  font-size: 0.9em;
+}

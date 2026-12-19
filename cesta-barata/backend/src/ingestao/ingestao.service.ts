@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma.service';
 import { ArmazenamentoService } from '../armazenamento/armazenamento.service';
 import { FILA_EXTRACAO, LIMIAR_CONFIANCA } from '../extracao/constantes';
 import { normalizar } from '../util/texto';
+import { RegistroOfertasService } from '../extracao/registro-ofertas.service';
 
 const FORMATOS_ACEITOS = new Set(['jpeg', 'png', 'webp', 'gif']);
 const JANELA_DUPLICADOS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -25,6 +26,10 @@ export interface NovoEnvio {
   detectarMercado?: boolean;
   telegramChatId?: string;
   linkOriginal?: string;
+  /** Quando a imagem foi publicada (post do Instagram). Padrão: agora. */
+  publicadoEm?: Date;
+  /** Id da mídia no Instagram (cada imagem de um carrossel tem o seu). */
+  instagramMidiaId?: string;
 }
 
 /**
@@ -36,6 +41,7 @@ export class IngestaoService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly armazenamento: ArmazenamentoService,
+    private readonly registro: RegistroOfertasService,
     @InjectQueue(FILA_EXTRACAO) private readonly fila: Queue,
   ) {}
 
@@ -53,7 +59,11 @@ export class IngestaoService {
       },
       orderBy: { criadoEm: 'desc' },
     });
-    if (existente) return { envio: existente, duplicado: true };
+    if (existente) {
+      // Mesma imagem = mesmos valores: as ofertas que ela gerou só ganham a nova data de publicação.
+      await this.registro.atualizarPublicacao(existente.ofertasVistas, dados.publicadoEm ?? new Date());
+      return { envio: existente, duplicado: true };
+    }
 
     if (dados.supermercadoId) {
       const mercado = await this.prisma.supermercado.findUnique({ where: { id: dados.supermercadoId } });
@@ -73,6 +83,8 @@ export class IngestaoService {
         supermercadoId: dados.supermercadoId ?? null,
         telegramChatId: dados.telegramChatId,
         linkOriginal: dados.linkOriginal,
+        publicadoEm: dados.publicadoEm,
+        instagramMidiaId: dados.instagramMidiaId,
       },
     });
 

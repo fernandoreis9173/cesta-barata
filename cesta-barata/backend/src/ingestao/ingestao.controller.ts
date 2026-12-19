@@ -77,12 +77,19 @@ export class IngestaoController {
         status: true,
         erro: true,
         criadoEm: true,
+        ofertasRepetidas: true,
+        ofertasVistas: true,
         supermercado: { select: { id: true, nome: true } },
-        ofertas: { orderBy: { produto: 'asc' } },
       },
     });
     if (!envio) throw new NotFoundException('Envio não encontrado.');
-    return envio;
+    // Mostra também as ofertas que já existiam com o mesmo preço (só tiveram a data atualizada).
+    const ofertas = await this.prisma.oferta.findMany({
+      where: { OR: [{ envioId: id }, { id: { in: envio.ofertasVistas } }] },
+      orderBy: { produto: 'asc' },
+    });
+    const { ofertasVistas: _ids, ...resto } = envio;
+    return { ...resto, ofertas: ofertas.map((o) => ({ ...o, repetida: o.envioId !== id })) };
   }
 
   private escolhaDeMercado(id?: string) {

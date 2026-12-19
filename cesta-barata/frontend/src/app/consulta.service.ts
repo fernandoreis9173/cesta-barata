@@ -18,6 +18,7 @@ export interface OfertaVista {
   validadeAte: string | null;
   situacao: Situacao;
   criadaEm: string;
+  publicadaEm: string;
   revisar: boolean;
   supermercado: { id: string; nome: string } | null;
 }

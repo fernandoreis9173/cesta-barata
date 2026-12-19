@@ -6,6 +6,7 @@ import { ArmazenamentoService } from '../armazenamento/armazenamento.service';
 import { IngestaoService } from '../ingestao/ingestao.service';
 import { TelegramService } from '../telegram/telegram.service';
 import { LeitorOfertasService, OfertaLida } from './leitor-ofertas.service';
+import { OfertaNova, RegistroOfertasService } from './registro-ofertas.service';
 import { FILA_EXTRACAO, LIMIAR_CONFIANCA } from './constantes';
 import { precoPorUnidade } from '../util/preco';
 import { formatarReais } from '../util/texto';
@@ -20,6 +21,7 @@ export class ExtracaoProcessor extends WorkerHost {
     private readonly leitor: LeitorOfertasService,
     private readonly ingestao: IngestaoService,
     private readonly telegram: TelegramService,
+    private readonly registro: RegistroOfertasService,
   ) {
     super();
   }
@@ -35,8 +37,10 @@ export class ExtracaoProcessor extends WorkerHost {
 
     try {
       const imagem = await this.armazenamento.ler(envio.arquivo);
+      // Post do Instagram: "hoje" é o dia em que foi publicado (validades como "até domingo" contam dali).
+      const publicadaEm = envio.publicadoEm ?? envio.criadoEm;
       const leitura = await this.leitor.ler(imagem, {
-        hoje: new Date().toISOString().slice(0, 10),
+        hoje: publicadaEm.toISOString().slice(0, 10),
         mercado: envio.supermercado?.nome,
       });
 
@@ -46,10 +50,9 @@ export class ExtracaoProcessor extends WorkerHost {
         supermercado = await this.ingestao.encontrarOuCriarMercado(leitura.supermercadoDetectado);
       }
 
-      const ofertas = leitura.ofertas.map((o) => {
+      const ofertas = leitura.ofertas.map((o): OfertaNova => {
         const normalizado = precoPorUnidade(o.preco, o.quantidade, o.unidade);
         return {
-          envioId: envio.id,
           supermercadoId: supermercado?.id ?? null,
           produto: o.produto,
           marca: o.marca,
@@ -65,25 +68,24 @@ export class ExtracaoProcessor extends WorkerHost {
         };
       });
 
-      // Apaga antes de inserir: se o job for repetido, não duplica ofertas.
-      await this.prisma.$transaction([
-        this.prisma.oferta.deleteMany({ where: { envioId: envio.id } }),
-        this.prisma.oferta.createMany({ data: ofertas }),
-      ]);
+      // Mesmo produto com o mesmo preço já cadastrado: só atualiza a data de publicação.
+      const registro = await this.registro.registrar(envio.id, ofertas, publicadaEm);
+      const { paraRevisar } = registro;
 
-      const paraRevisar = ofertas.filter((o) => o.revisar).length;
       await this.prisma.envio.update({
         where: { id: envio.id },
         data: {
           status: ofertas.length === 0 || paraRevisar > 0 ? 'REVISAO' : 'CONCLUIDO',
           supermercadoId: supermercado?.id ?? null,
+          ofertasRepetidas: registro.repetidas,
+          ofertasVistas: registro.ids,
         },
       });
 
       if (envio.telegramChatId) {
         await this.telegram.notificar(
           envio.telegramChatId,
-          resumo(supermercado?.nome ?? leitura.supermercadoDetectado, leitura.ofertas, paraRevisar, !supermercado),
+          resumo(supermercado?.nome ?? leitura.supermercadoDetectado, leitura.ofertas, paraRevisar, !supermercado, registro.repetidas),
         );
       }
     } catch (erro) {
@@ -108,7 +110,13 @@ function paraData(valor: string | null): Date | null {
   return Number.isNaN(data.getTime()) ? null : data;
 }
 
-function resumo(mercado: string | null, ofertas: OfertaLida[], paraRevisar: number, semMercado: boolean): string {
+function resumo(
+  mercado: string | null,
+  ofertas: OfertaLida[],
+  paraRevisar: number,
+  semMercado: boolean,
+  repetidas: number,
+): string {
   if (ofertas.length === 0) {
     return '⚠️ Não encontrei preços legíveis nessa imagem. Se ela tiver ofertas, tente um print mais nítido.';
   }
@@ -121,6 +129,7 @@ function resumo(mercado: string | null, ofertas: OfertaLida[], paraRevisar: numb
     ...linhas,
   ];
   if (ofertas.length > 12) partes.push(`…e mais ${ofertas.length - 12}.`);
+  if (repetidas > 0) partes.push(`\nℹ️ ${repetidas} já estavam cadastradas com o mesmo preço: só atualizei a data.`);
   if (semMercado) partes.push('\n⚠️ Não identifiquei o supermercado. As ofertas ficaram para revisão.');
   else if (paraRevisar > 0) partes.push(`\n⚠️ ${paraRevisar} itens com leitura duvidosa ficaram para revisão.`);
   return partes.join('\n');

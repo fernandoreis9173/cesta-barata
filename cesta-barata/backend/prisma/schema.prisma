@@ -10,6 +10,7 @@ datasource db {
 enum Origem {
   WEB
   TELEGRAM
+  INSTAGRAM // coleta noturna automática dos perfis
 }
 
 enum StatusEnvio {
@@ -25,23 +26,39 @@ model Supermercado {
   id       String   @id @default(cuid())
   nome     String   @unique
   apelidos String[] @default([]) // ex.: ["atacadao", "@atacadao.manaus"]
-  envios   Envio[]
-  ofertas  Oferta[]
+
+  /// Perfil do Instagram acompanhado toda noite (sem o @). Vazio = não coleta.
+  instagram             String?   @unique
+  /// Data do post mais novo já coletado: a próxima coleta só pega o que veio depois.
+  instagramColetadoAte  DateTime?
+  instagramUltimaColeta DateTime?
+  instagramErro         String?
+
+  envios  Envio[]
+  ofertas Oferta[]
 }
 
 model Envio {
-  id             String        @id @default(cuid())
-  origem         Origem
-  status         StatusEnvio
-  arquivo        String
-  hash           String
-  linkOriginal   String?
-  telegramChatId String?
-  erro           String?
-  supermercadoId String?
-  supermercado   Supermercado? @relation(fields: [supermercadoId], references: [id])
-  ofertas        Oferta[]
-  criadoEm       DateTime      @default(now())
+  id               String        @id @default(cuid())
+  origem           Origem
+  status           StatusEnvio
+  arquivo          String
+  hash             String
+  linkOriginal     String?
+  telegramChatId   String?
+  /// Id da mídia no Instagram: o mesmo post nunca é coletado duas vezes.
+  instagramMidiaId String?       @unique
+  /// Quando o post foi publicado (Instagram). Nos outros envios vale o criadoEm.
+  publicadoEm      DateTime?
+  /// Ofertas lidas que já existiam com o mesmo preço: só tiveram a data de publicação atualizada.
+  ofertasRepetidas Int           @default(0)
+  /// Todas as ofertas que este envio criou ou atualizou (para atualizar de novo se a mesma imagem voltar).
+  ofertasVistas    String[]      @default([])
+  erro             String?
+  supermercadoId   String?
+  supermercado     Supermercado? @relation(fields: [supermercadoId], references: [id])
+  ofertas          Oferta[]
+  criadoEm         DateTime      @default(now())
 
   @@index([hash])
 }
@@ -64,6 +81,9 @@ model Oferta {
   confianca       Float
   revisar         Boolean       @default(false)
   criadaEm        DateTime      @default(now())
+  /// Última vez que essa oferta (mesmo produto e mesmo preço) foi publicada.
+  publicadaEm     DateTime      @default(now())
 
   @@index([supermercadoId, validadeAte])
+  @@index([supermercadoId, preco])
 }

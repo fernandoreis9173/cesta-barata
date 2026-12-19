@@ -1,0 +1,140 @@
+<div class="pagina-conteudo">
+  <header class="pagina-topo">
+    <h1>Instagram</h1>
+    <p>Toda noite o sistema visita os perfis escolhidos, lê os cards de ofertas novos e atualiza a base para o dia seguinte.</p>
+  </header>
+
+  @if (erroCarga()) {
+    <p-message severity="error" styleClass="mensagem-erro" icon="pi pi-exclamation-circle">
+      Não consegui carregar a coleta do Instagram. Confira se o backend está rodando.
+    </p-message>
+  }
+
+  @if (dados(); as d) {
+    @if (!d.configurado) {
+      <p-message severity="warn" styleClass="mensagem-erro" icon="pi pi-key">
+        A coleta está desligada: falta configurar <code>INSTAGRAM_TOKEN</code> e <code>INSTAGRAM_USER_ID</code> no
+        <code>.env</code> do backend. O passo a passo está no README, em "Coleta automática do Instagram".
+        Você já pode escolher os perfis abaixo.
+      </p-message>
+    }
+
+    <section class="resumo" aria-label="Situação da coleta">
+      <p-card styleClass="indicador">
+        <span class="rotulo">Perfis acompanhados</span>
+        <span class="valor">{{ acompanhados(d) }}</span>
+        <span class="nota">de {{ d.mercados.length }} supermercados</span>
+      </p-card>
+      <p-card styleClass="indicador">
+        <span class="rotulo">Próxima coleta</span>
+        <span class="valor valor-texto">
+          {{ d.proximaColeta ? (d.proximaColeta | date: "dd/MM 'às' HH:mm") : '—' }}
+        </span>
+        <span class="nota">agenda "{{ d.horario }}" · {{ d.fuso }}</span>
+      </p-card>
+      <p-card styleClass="indicador">
+        <span class="rotulo">Agora</span>
+        <span class="valor valor-texto">{{ d.coletando ? 'Coletando…' : 'Parado' }}</span>
+        <p-button
+          label="Coletar todos agora"
+          icon="pi pi-refresh"
+          size="small"
+          [text]="true"
+          [disabled]="!d.configurado || d.coletando || acompanhados(d) === 0"
+          (onClick)="coletar()"
+        />
+      </p-card>
+    </section>
+
+    @if (mensagem(); as msg) {
+      <p-message
+        [severity]="msg.tipo === 'ok' ? 'success' : 'error'"
+        [icon]="msg.tipo === 'ok' ? 'pi pi-check' : 'pi pi-exclamation-circle'"
+        styleClass="mensagem-erro"
+        role="status"
+      >
+        {{ msg.texto }}
+      </p-message>
+    }
+
+    <p-card>
+      <div class="cabecalho-card">
+        <h2 class="titulo-card">Perfis dos supermercados</h2>
+      </div>
+      <p class="dica">
+        Use o &#64; do perfil comercial do supermercado. Só entram posts do feed (imagens e carrosséis); stories e reels ficam
+        de fora. Se uma oferta voltar com o mesmo preço, só a data de publicação dela é atualizada.
+      </p>
+
+      <p-table [value]="d.mercados" size="small" dataKey="id">
+        <ng-template #header>
+          <tr>
+            <th>Supermercado</th>
+            <th>Perfil do Instagram</th>
+            <th>Última coleta</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-m>
+          <tr>
+            <td><strong>{{ m.nome }}</strong></td>
+            <td>
+              <form class="linha-perfil" (ngSubmit)="salvar(m)">
+                <input
+                  pInputText
+                  name="perfil-{{ m.id }}"
+                  [ngModel]="valorDe(m)"
+                  (ngModelChange)="digitar(m, $event)"
+                  placeholder="&#64;perfil (vazio = não coletar)"
+                  [attr.aria-label]="'Perfil do Instagram de ' + m.nome"
+                />
+                @if (alterado(m)) {
+                  <p-button type="submit" label="Salvar" size="small" [loading]="salvando() === m.id" />
+                }
+              </form>
+            </td>
+            <td>
+              @if (m.instagramErro) {
+                <p-tag value="Erro" icon="pi pi-exclamation-triangle" severity="danger" />
+                <span class="secundario">{{ m.instagramErro }}</span>
+              } @else if (m.instagramUltimaColeta) {
+                <p-tag value="OK" icon="pi pi-check" severity="success" />
+                <span class="secundario">{{ m.instagramUltimaColeta | date: "dd/MM/yyyy 'às' HH:mm" }}</span>
+              } @else if (m.instagram) {
+                <span class="secundario">Ainda não coletado</span>
+              } @else {
+                <span class="secundario">—</span>
+              }
+            </td>
+            <td class="num">
+              @if (m.instagram) {
+                <p-button
+                  label="Coletar"
+                  icon="pi pi-download"
+                  size="small"
+                  [text]="true"
+                  [disabled]="!d.configurado || d.coletando"
+                  (onClick)="coletar(m)"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4" class="estado-vazio">Nenhum supermercado ainda. Cadastre o primeiro abaixo.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <form class="novo" (ngSubmit)="adicionar()">
+        <h3>Adicionar supermercado</h3>
+        <div class="novo-campos">
+          <input pInputText name="nome" [(ngModel)]="novoNome" placeholder="Nome (ex.: Atacadão)" aria-label="Nome do supermercado" />
+          <input pInputText name="perfil" [(ngModel)]="novoPerfil" placeholder="&#64;perfil" aria-label="Perfil do Instagram" />
+          <p-button type="submit" label="Adicionar" icon="pi pi-plus" [disabled]="!novoNome.trim() || !novoPerfil.trim()" />
+        </div>
+      </form>
+    </p-card>
+  }
+</div>

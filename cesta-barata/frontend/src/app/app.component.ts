@@ -12,6 +12,7 @@ const MENU: ItemMenu[] = [
   { rota: '/enviar', rotulo: 'Enviar ofertas', icone: 'pi pi-upload' },
   { rota: '/produtos', rotulo: 'Produtos', icone: 'pi pi-list' },
   { rota: '/comparar', rotulo: 'Comparar preços', icone: 'pi pi-chart-bar' },
+  { rota: '/instagram', rotulo: 'Instagram', icone: 'pi pi-instagram' },
 ];
 
 @Component({

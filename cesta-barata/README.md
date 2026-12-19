@@ -26,6 +26,12 @@ Angular (arrastar, Ctrl+V ou link) ┘        │                               
    (`registrar_ofertas`), valida o resultado e calcula o preço por kg/L para comparar embalagens.
 5. **Revisão.** Itens com confiança abaixo de 0,7, ou sem supermercado identificado, ficam marcados com `revisar = true`.
 6. **Retorno.** O Telegram recebe um resumo; a tela web consulta o status a cada 2,5 s e mostra as ofertas como etiquetas.
+7. **Mesmo preço = mesma oferta.** Se o supermercado já tem a oferta com o mesmo produto, marca, embalagem, condição
+   e preço, ela não é cadastrada de novo: só a **data de publicação** (`publicadaEm`) é atualizada, e a validade, se a
+   nova for maior. Preço diferente vira uma oferta nova, e o histórico de preços fica guardado. Vale para os três
+   canais (web, Telegram e Instagram), inclusive quando a mesma imagem é repostada.
+8. **Instagram (automático).** Toda noite o backend visita os perfis escolhidos e manda cada imagem nova para a
+   mesma fila de leitura. Veja "Coleta automática do Instagram".
 
 ## Como rodar localmente
 
@@ -142,6 +148,55 @@ INSERT INTO "Supermercado" (id, nome, apelidos) VALUES
 3. Reinicie o backend, abra o seu bot e envie `/id`. Ele responde com o ID do chat.
 4. Coloque esse ID em `TELEGRAM_CHATS_PERMITIDOS` para que só você (ou sua equipe) consiga usar o bot e gastar créditos da IA.
 
+### Coleta automática do Instagram
+
+O backend usa a **API oficial da Meta** (Business Discovery), e não um robô que faz login no Instagram.
+Robôs que fazem login e navegam pelo app violam os termos do Instagram e costumam ter a conta bloqueada em poucos
+dias. Pela API, a conta não corre esse risco.
+
+O que a API entrega: os posts do **feed** (imagens e todas as fotos de um carrossel) de perfis **Profissionais**
+(Empresa ou Criador). Quase todo supermercado é perfil comercial. **Stories e reels não entram**; para eles continue
+usando o print no Telegram ou na web.
+
+**Uma vez só: criar a conta e o token**
+
+1. Crie uma conta no Instagram para o projeto e mude para **Conta profissional → Empresa**
+   (Configurações → Tipo de conta e ferramentas).
+2. Crie uma **Página no Facebook** e conecte a conta do Instagram a ela
+   (na Página: Configurações → Contas vinculadas → Instagram).
+3. Em https://developers.facebook.com crie um **App** do tipo *Empresa* e adicione o produto
+   **Instagram Graph API** (a "API do Instagram com login do Facebook"). O app pode ficar em modo de
+   desenvolvimento: só você vai usá-lo.
+4. No **Graph API Explorer** (Ferramentas → Graph API Explorer), escolha o app e gere um token de usuário com as
+   permissões `instagram_basic`, `pages_show_list`, `pages_read_engagement` e `business_management`.
+5. Descubra o id da sua conta do Instagram no próprio Explorer:
+   `GET me/accounts?fields=instagram_business_account{id,username}`. O número em `instagram_business_account.id`
+   vai em `INSTAGRAM_USER_ID`.
+6. Token que não expira: no **Gerenciador de Negócios** → Usuários do sistema, crie um usuário do sistema, dê acesso
+   ao app e à Página e gere o token com as mesmas permissões. Coloque em `INSTAGRAM_TOKEN`.
+   (Um token comum do Explorer dura 1 hora; o "de longa duração" dura 60 dias. Quando expirar, a tela Instagram
+   mostra o erro.)
+7. Reinicie o backend. O log mostra `Coleta do Instagram agendada: "0 22 * * *"`.
+
+Teste rápido do token (troque os valores):
+
+```bash
+curl "https://graph.facebook.com/v23.0/SEU_INSTAGRAM_USER_ID?fields=business_discovery.username(atacadao){media.limit(1){media_url,timestamp}}&access_token=SEU_TOKEN"
+```
+
+**Escolher os perfis:** na tela **Instagram** do app, informe o @ de cada supermercado (ou cadastre um novo já com o @).
+
+**Como a coleta funciona**
+
+- Roda todo dia às 22h (`INSTAGRAM_HORARIO`, formato cron, no fuso `INSTAGRAM_FUSO`). O agendamento fica no Redis,
+  então sobrevive a reinícios. O botão **Coletar agora** roda na hora.
+- Para cada perfil, pega só os posts publicados depois da última coleta (na primeira vez, os últimos
+  `INSTAGRAM_DIAS_INICIAIS` dias) e baixa cada imagem. O mesmo post nunca é coletado duas vezes.
+- Cada imagem entra na mesma fila dos envios manuais, já com o supermercado definido e com a data do post como
+  "hoje" para a IA interpretar validades do tipo "só até domingo".
+- Se der erro no meio (token, limite da API), a coleta para naquele perfil e a próxima continua de onde parou.
+  O erro aparece na tela Instagram.
+
 ### Chave da IA
 
 Crie uma chave em https://console.anthropic.com e coloque em `ANTHROPIC_API_KEY`.
@@ -203,20 +258,25 @@ Na tela dá para arrastar vários prints de uma vez, escolher arquivos, colar co
 | PATCH  | `/api/envios/:id/supermercado` | JSON `{ supermercadoId }` troca o mercado do envio e de todas as ofertas dele |
 | GET    | `/api/dashboard`      | Totais, ofertas por supermercado e últimas ofertas        |
 | GET    | `/api/ofertas`        | Filtros: `supermercadoId` (id, `todos` ou `sem`), `busca`, `ano`, `mes`, `dia`, `validade` (`todas`, `vigentes`, `vencidas`, `sem_validade`) |
+| GET    | `/api/instagram`      | Situação da coleta: configurada?, próximo horário e perfil/última coleta de cada supermercado |
+| PATCH  | `/api/supermercados/:id/instagram` | JSON `{ instagram }` define o @ acompanhado (vazio = parar de coletar) |
+| POST   | `/api/instagram/coletar` | JSON `{ supermercadoId? }` roda a coleta agora (de um ou de todos) |
 | GET    | `/api/comparar`       | `produtos=calabresa,salsicha&base=unidade\|embalagem&vigentes=true`: preço de cada produto em cada mercado e o mais barato para a lista inteira |
 
 ## Telas
 
-O menu lateral leva a quatro páginas:
+O menu lateral leva a cinco páginas:
 
 - **Dashboard:** totais, ofertas por supermercado e últimas ofertas lidas.
 - **Enviar ofertas:** upload de um ou vários prints (ou uma pasta inteira), com o supermercado de cada envio.
 - **Produtos:** escolha um supermercado para ver todos os produtos dele, ou digite só o nome (ex.: calabresa) com
-  "Todos os supermercados" para ver esse produto em todos. Filtra por ano, mês e dia em que a oferta foi registrada
+  "Todos os supermercados" para ver esse produto em todos. Filtra por ano, mês e dia em que a oferta foi publicada pela última vez
   e por validade. Na busca por nome, a oferta mais barata por kg/L fica destacada.
 - **Comparar preços:** monte uma lista (calabresa, salsicha, picanha…) e veja o preço de cada produto em cada
   supermercado. O mais barato para a lista inteira fica em destaque; se nenhum tiver todos os produtos, a tela mostra
   onde cada um sai mais barato. Compara por kg/L (justo entre embalagens diferentes) ou pelo preço da embalagem.
+- **Instagram:** escolha o @ de cada supermercado, veja a próxima coleta, a última de cada perfil (e o erro, se houve)
+  e rode a coleta na hora.
 
 As telas usam **PrimeNG 19** (tabelas com paginação, ordenação e busca, cards, selects, tags). O tema é o Aura com o
 verde do app, definido em `frontend/src/app/tema.ts`, e segue o modo claro/escuro do sistema. O `chart.js` já está
